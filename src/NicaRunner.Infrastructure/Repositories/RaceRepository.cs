@@ -13,8 +13,27 @@ public class RaceRepository(NicaRunnerDbContext context) : IRaceRepository
     public Task<Race?> GetByJoinCodeAsync(string joinCode, CancellationToken ct = default) =>
         context.Races.FirstOrDefaultAsync(r => r.JoinCode == joinCode, ct);
 
-    public Task<List<Race>> GetAllAsync(CancellationToken ct = default) =>
-        context.Races.OrderByDescending(r => r.FechaCarrera).ToListAsync(ct);
+    public async Task<(IReadOnlyList<Race> Items, int Total)> GetPagedAsync(
+        int? judgeUserIdAcceptedOnly, int page, int pageSize, CancellationToken ct = default)
+    {
+        var query = context.Races.AsQueryable();
+
+        if (judgeUserIdAcceptedOnly is int uid)
+        {
+            query = query.Where(r => r.Judges.Any(j => j.UserId == uid && j.Status == RaceJudgeStatus.Accepted));
+        }
+
+        var total = await query.CountAsync(ct);
+
+        var items = await query
+            .OrderByDescending(r => r.FechaCarrera)
+            .ThenByDescending(r => r.CreatedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(ct);
+
+        return (items, total);
+    }
 
     public Task<bool> JoinCodeExistsAsync(string joinCode, CancellationToken ct = default) =>
         context.Races.AnyAsync(r => r.JoinCode == joinCode, ct);

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using NicaRunner.Application.Common;
 using NicaRunner.Application.Races;
 using NicaRunner.Application.Races.Dtos;
 using NicaRunner.Domain.Entities;
@@ -23,9 +24,21 @@ public class RacesController(IRaceService raceService) : ControllerBase
         return CreatedAtAction(nameof(GetById), new { raceId = race.Id }, race);
     }
 
+    /// <summary>
+    /// Lista paginada de carreras, filtrada por rol: Administrador recibe
+    /// todas las carreras; Capturista solo recibe aquellas donde tiene una
+    /// invitación de juez con Status == Accepted. Ordenadas por FechaCarrera
+    /// desc (desempate CreatedAt desc).
+    /// </summary>
+    /// <param name="page">Número de página, base 1 (default 1).</param>
+    /// <param name="pageSize">Tamaño de página, 1-50 (default 10).</param>
     [HttpGet]
-    public async Task<ActionResult<List<RaceDto>>> GetAll(CancellationToken ct) =>
-        Ok(await raceService.GetAllAsync(ct));
+    public async Task<ActionResult<PagedResult<RaceDto>>> GetAll(
+        [FromQuery] int page = 1, [FromQuery] int pageSize = 10, CancellationToken ct = default)
+    {
+        pageSize = Math.Clamp(pageSize, 1, 50);
+        return Ok(await raceService.GetPagedForUserAsync(GetUserId(), GetRole(), Math.Max(page, 1), pageSize, ct));
+    }
 
     [HttpGet("{raceId:int}")]
     public async Task<ActionResult<RaceDto>> GetById(int raceId, CancellationToken ct) =>
@@ -54,4 +67,6 @@ public class RacesController(IRaceService raceService) : ControllerBase
         Ok(await raceService.JoinByCodeAsync(request, GetUserId(), ct));
 
     private int GetUserId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+    private UserRole GetRole() => Enum.Parse<UserRole>(User.FindFirstValue(ClaimTypes.Role)!);
 }

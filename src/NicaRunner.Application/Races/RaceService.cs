@@ -1,3 +1,4 @@
+using NicaRunner.Application.Common;
 using NicaRunner.Application.Common.Exceptions;
 using NicaRunner.Application.Common.Interfaces;
 using NicaRunner.Application.Races.Dtos;
@@ -50,10 +51,12 @@ public class RaceService(
         }
     }
 
-    public async Task<List<RaceDto>> GetAllAsync(CancellationToken ct = default)
+    public async Task<PagedResult<RaceDto>> GetPagedForUserAsync(
+        int userId, UserRole role, int page, int pageSize, CancellationToken ct = default)
     {
-        var races = await raceRepository.GetAllAsync(ct);
-        return races.Select(ToDto).ToList();
+        var judgeUserIdAcceptedOnly = role == UserRole.Administrador ? null : (int?)userId;
+        var (races, total) = await raceRepository.GetPagedAsync(judgeUserIdAcceptedOnly, page, pageSize, ct);
+        return new PagedResult<RaceDto>(races.Select(ToDto).ToList(), page, pageSize, total);
     }
 
     public async Task<RaceDto> GetByIdAsync(int raceId, CancellationToken ct = default)
