@@ -46,6 +46,16 @@ namespace NicaRunner.Infrastructure.Migrations
             // de corrección aparte.
             if (migrationBuilder.ActiveProvider == "Npgsql.EntityFrameworkCore.PostgreSQL")
             {
+                // InvitedAt se agregó con un defaultValue literal (ver AddColumn arriba),
+                // así que Postgres le crea un DEFAULT en texto. ALTER COLUMN TYPE no puede
+                // castear automáticamente ese DEFAULT de text a timestamp (error 42804:
+                // "default for column ... cannot be cast automatically") — hay que
+                // soltarlo antes de cambiar el tipo. No hace falta reponerlo después: el
+                // dominio siempre setea InvitedAt en código (= DateTime.UtcNow) y el
+                // backfill de abajo lo rellena para las filas existentes. RespondedAt no
+                // tiene defaultValue en el AddColumn, así que no le sale este problema.
+                migrationBuilder.Sql(
+                    "ALTER TABLE \"RaceJudges\" ALTER COLUMN \"InvitedAt\" DROP DEFAULT;");
                 migrationBuilder.Sql(
                     "ALTER TABLE \"RaceJudges\" ALTER COLUMN \"InvitedAt\" TYPE timestamp without time zone " +
                     "USING \"InvitedAt\"::timestamp without time zone;");
