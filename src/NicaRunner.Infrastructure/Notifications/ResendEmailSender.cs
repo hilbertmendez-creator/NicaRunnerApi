@@ -22,8 +22,10 @@ public class ResendEmailSender(HttpClient httpClient, IOptions<ResendOptions> op
         string mensaje,
         string? subject = null,
         string? html = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        IReadOnlyDictionary<string, string>? data = null)
     {
+        // Email no tiene equivalente de "data" estructurada para el cliente -- se ignora.
         if (string.IsNullOrWhiteSpace(_options.ApiKey))
         {
             return new NotificationSendResult(

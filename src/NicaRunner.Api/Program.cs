@@ -175,6 +175,7 @@ builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IRaceDashboardNotifier, RaceDashboardNotifier>();
 builder.Services.AddScoped<IDeviceTokenService, DeviceTokenService>();
+builder.Services.AddScoped<IInvitationNotifier, InvitationNotifier>();
 builder.Services.AddScoped<IInvitationService, InvitationService>();
 
 var jwtSection = builder.Configuration.GetSection("Jwt");

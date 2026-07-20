@@ -43,7 +43,7 @@ public class UserManagementServiceTests
     {
         _users.Setup(u => u.EmailExistsAsync("nuevo@b.com", It.IsAny<CancellationToken>())).ReturnsAsync(false);
         _passwordHasher.Setup(p => p.Hash(It.IsAny<string>())).Returns("hash-temporal");
-        _emailSender.Setup(s => s.SendAsync("nuevo@b.com", It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+        _emailSender.Setup(s => s.SendAsync("nuevo@b.com", It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>(), It.IsAny<IReadOnlyDictionary<string, string>?>()))
             .ReturnsAsync(new NotificationSendResult(true, null));
 
         User? created = null;
@@ -58,7 +58,7 @@ public class UserManagementServiceTests
         Assert.True(created.MustChangePassword);
         Assert.Equal(AuthProvider.Local, created.Provider);
         Assert.Equal("nuevo@b.com", dto.Email);
-        _emailSender.Verify(s => s.SendAsync("nuevo@b.com", It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Once);
+        _emailSender.Verify(s => s.SendAsync("nuevo@b.com", It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>(), It.IsAny<IReadOnlyDictionary<string, string>?>()), Times.Once);
     }
 
     [Fact]

@@ -15,7 +15,8 @@ public class StubWhatsAppSender : INotificationSender
         string mensaje,
         string? subject = null,
         string? html = null,
-        CancellationToken ct = default) =>
+        CancellationToken ct = default,
+        IReadOnlyDictionary<string, string>? data = null) =>
         Task.FromResult(new NotificationSendResult(
             false,
             "Integración de WhatsApp pendiente de configurar (proveedor y credenciales)."));

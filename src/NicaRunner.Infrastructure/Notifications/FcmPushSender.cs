@@ -31,7 +31,8 @@ public class FcmPushSender(IOptions<FcmOptions> options) : INotificationSender
         string mensaje,
         string? subject = null,
         string? html = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        IReadOnlyDictionary<string, string>? data = null)
     {
         // Corta antes de tocar Firebase: sin token no hay a quién enviarle,
         // y así el caso "sin destino" no depende de tener credenciales.
@@ -63,11 +64,7 @@ public class FcmPushSender(IOptions<FcmOptions> options) : INotificationSender
                     Title = subject,
                     Body = mensaje
                 },
-                Data = new Dictionary<string, string>
-                {
-                    ["title"] = subject ?? string.Empty,
-                    ["body"] = mensaje
-                }
+                Data = BuildData(subject, mensaje, data)
             };
 
             await FirebaseMessaging.DefaultInstance.SendAsync(message, ct);
@@ -77,6 +74,28 @@ public class FcmPushSender(IOptions<FcmOptions> options) : INotificationSender
         {
             return new NotificationSendResult(false, $"No se pudo enviar la notificación push: {ex.Message}");
         }
+    }
+
+    // title/body van siempre (los consume la bandeja de notificaciones del SO);
+    // lo que venga en "data" (p.ej. type/invitationId/raceId para deep-linking)
+    // se agrega encima -- si algún día colisiona una clave, el payload del
+    // llamador gana, porque es más específico que el título/cuerpo genéricos.
+    private static Dictionary<string, string> BuildData(
+        string? subject, string mensaje, IReadOnlyDictionary<string, string>? data)
+    {
+        var result = new Dictionary<string, string>
+        {
+            ["title"] = subject ?? string.Empty,
+            ["body"] = mensaje
+        };
+
+        if (data is not null)
+        {
+            foreach (var (key, value) in data)
+                result[key] = value;
+        }
+
+        return result;
     }
 
     // Sin fast-path sin lock a propósito: SendAsync no es un hot loop (como

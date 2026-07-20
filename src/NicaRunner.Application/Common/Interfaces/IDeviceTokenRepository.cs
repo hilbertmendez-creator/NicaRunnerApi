@@ -6,6 +6,7 @@ namespace NicaRunner.Application.Common.Interfaces;
 public interface IDeviceTokenRepository
 {
     Task<DeviceToken?> GetByTokenAsync(string token, CancellationToken ct = default);
+    Task<IReadOnlyList<DeviceToken>> GetTokensForUserAsync(int userId, CancellationToken ct = default);
     Task AddAsync(DeviceToken deviceToken, CancellationToken ct = default);
     Task SaveChangesAsync(CancellationToken ct = default);
 }

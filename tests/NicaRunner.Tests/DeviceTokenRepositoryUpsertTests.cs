@@ -79,6 +79,29 @@ public class DeviceTokenRepositoryUpsertTests : IDisposable
     }
 
     [Fact]
+    public async Task GetTokensForUserAsync_UsuarioConVariosTokens_DevuelveSoloLosDeEseUsuario()
+    {
+        await _service.RegisterAsync(1, "tok-a", "android");
+        await _service.RegisterAsync(1, "tok-b", "ios");
+        await _service.RegisterAsync(2, "tok-c", "android");
+
+        var tokens = await _repository.GetTokensForUserAsync(1);
+
+        Assert.Equal(2, tokens.Count);
+        Assert.All(tokens, t => Assert.Equal(1, t.UserId));
+        Assert.Contains(tokens, t => t.Token == "tok-a");
+        Assert.Contains(tokens, t => t.Token == "tok-b");
+    }
+
+    [Fact]
+    public async Task GetTokensForUserAsync_UsuarioSinTokens_DevuelveListaVacia()
+    {
+        var tokens = await _repository.GetTokensForUserAsync(1);
+
+        Assert.Empty(tokens);
+    }
+
+    [Fact]
     public void Token_TieneIndiceUnico_InsertarDuplicadoDirectoFallaEnBD()
     {
         // Bypasea el repositorio/servicio a propósito para probar que la

@@ -9,8 +9,9 @@ namespace NicaRunner.Tests;
 public class InvitationServiceTests
 {
     private readonly Mock<IRaceRepository> _races = new();
+    private readonly Mock<IInvitationNotifier> _notifier = new();
 
-    private InvitationService BuildService() => new(_races.Object);
+    private InvitationService BuildService() => new(_races.Object, _notifier.Object);
 
     private static Race SomeRace(int id = 1, int adminId = 10) => new()
     {
@@ -55,6 +56,7 @@ public class InvitationServiceTests
         Assert.Equal(RaceJudgeStatus.Invited, added!.Status);
         Assert.Equal(10, added.InvitedByUserId);
         _races.Verify(r => r.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _notifier.Verify(n => n.NotifyInvitedAsync(20, dto.Id, 1, race.Nombre, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -74,6 +76,7 @@ public class InvitationServiceTests
         Assert.Equal(RaceJudgeStatus.Invited, judge.Status);
         _races.Verify(r => r.AddJudgeAsync(It.IsAny<RaceJudge>(), It.IsAny<CancellationToken>()), Times.Never);
         _races.Verify(r => r.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _notifier.Verify(n => n.NotifyInvitedAsync(20, judge.Id, 1, race.Nombre, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -86,6 +89,8 @@ public class InvitationServiceTests
             () => BuildService().InviteAsync(raceId: 1, invitedByUserId: 999, targetUserId: 20));
 
         _races.Verify(r => r.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        _notifier.Verify(n => n.NotifyInvitedAsync(
+            It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -113,6 +118,9 @@ public class InvitationServiceTests
         Assert.Equal("Invited", dto.Status);
         Assert.Equal(originalInvitedAt, judge.InvitedAt);
         _races.Verify(r => r.AddJudgeAsync(It.IsAny<RaceJudge>(), It.IsAny<CancellationToken>()), Times.Never);
+        // No hubo transición de estado real (ya estaba Invited) -- no se renotifica.
+        _notifier.Verify(n => n.NotifyInvitedAsync(
+            It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -139,6 +147,9 @@ public class InvitationServiceTests
         Assert.Equal(originalRespondedAt, judge.RespondedAt);
         Assert.Equal(originalRespondedAt, dto.RespondedAt);
         _races.Verify(r => r.AddJudgeAsync(It.IsAny<RaceJudge>(), It.IsAny<CancellationToken>()), Times.Never);
+        // Ya estaba Accepted -- no hubo transición a Invited, no se notifica.
+        _notifier.Verify(n => n.NotifyInvitedAsync(
+            It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     // ---------- GetJudgesForRaceAsync ----------
@@ -305,5 +316,6 @@ public class InvitationServiceTests
         Assert.Equal("Invited", reinvited.Status);
         Assert.Null(judge.RespondedAt);
         _races.Verify(r => r.AddJudgeAsync(It.IsAny<RaceJudge>(), It.IsAny<CancellationToken>()), Times.Never);
+        _notifier.Verify(n => n.NotifyInvitedAsync(20, judge.Id, 1, race.Nombre, It.IsAny<CancellationToken>()), Times.Once);
     }
 }

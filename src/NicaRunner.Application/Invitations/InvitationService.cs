@@ -5,7 +5,7 @@ using NicaRunner.Domain.Entities;
 
 namespace NicaRunner.Application.Invitations;
 
-public class InvitationService(IRaceRepository raceRepository) : IInvitationService
+public class InvitationService(IRaceRepository raceRepository, IInvitationNotifier invitationNotifier) : IInvitationService
 {
     public async Task<InvitationDto> InviteAsync(int raceId, int invitedByUserId, int targetUserId, CancellationToken ct = default)
     {
@@ -14,27 +14,32 @@ public class InvitationService(IRaceRepository raceRepository) : IInvitationServ
             throw new ForbiddenException("No tienes permiso para invitar jueces a esta carrera.");
 
         var judge = await raceRepository.GetJudgeAsync(raceId, targetUserId, ct);
+        var transitionedToInvited = false;
         if (judge is null)
         {
             judge = new RaceJudge { RaceId = raceId, UserId = targetUserId, InvitedByUserId = invitedByUserId };
             await raceRepository.AddJudgeAsync(judge, ct);
+            transitionedToInvited = true;
         }
         else if (judge.Status == RaceJudgeStatus.Declined)
         {
             judge.Reinvite();
             judge.InvitedByUserId = invitedByUserId;
+            transitionedToInvited = true;
         }
         // Si ya está Invited o Accepted: no-op idempotente. Relanzar una
         // invitación ya pendiente no debe reiniciar InvitedAt, e invitar a
         // alguien que ya aceptó no debe degradarlo de vuelta a Invited (el
         // admin puede no saber el estado exacto al invitar -- p.ej. reintenta
         // tras un timeout de red, o invita desde una lista desactualizada).
-        // Ver InvitationServiceTests para los casos cubiertos.
+        // Ver InvitationServiceTests para los casos cubiertos. Tampoco se
+        // renotifica en estos casos: no hubo transición de estado real.
 
         await raceRepository.SaveChangesAsync(ct);
 
-        // A7 hooks push notification here: notificar a targetUserId sobre la
-        // invitación a race.Nombre (InvitedByUserId=invitedByUserId).
+        if (transitionedToInvited)
+            await invitationNotifier.NotifyInvitedAsync(targetUserId, judge.Id, raceId, race.Nombre, ct);
+
         return ToDto(judge, race);
     }
 

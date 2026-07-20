@@ -34,7 +34,7 @@ public class AuthServicePasswordResetTests
     {
         var user = new User { Id = 1, Email = "a@b.com", Provider = AuthProvider.Local, PasswordHash = "hash" };
         _users.Setup(u => u.GetByEmailAsync("a@b.com", It.IsAny<CancellationToken>())).ReturnsAsync(user);
-        _emailSender.Setup(s => s.SendAsync("a@b.com", It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+        _emailSender.Setup(s => s.SendAsync("a@b.com", It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>(), It.IsAny<IReadOnlyDictionary<string, string>?>()))
             .ReturnsAsync(new NotificationSendResult(true, null));
 
         await BuildService().ForgotPasswordAsync(new ForgotPasswordRequest("a@b.com"));
@@ -46,7 +46,8 @@ public class AuthServicePasswordResetTests
             It.Is<string>(m => m.Contains("https://backoffice.nicarunner.test")),
             It.IsAny<string?>(),
             It.Is<string?>(h => h != null && h.Contains("#0D47A1")),
-            It.IsAny<CancellationToken>()), Times.Once);
+            It.IsAny<CancellationToken>(),
+            It.IsAny<IReadOnlyDictionary<string, string>?>()), Times.Once);
         _users.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -57,7 +58,7 @@ public class AuthServicePasswordResetTests
 
         await BuildService().ForgotPasswordAsync(new ForgotPasswordRequest("nadie@b.com"));
 
-        _emailSender.Verify(s => s.SendAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+        _emailSender.Verify(s => s.SendAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>(), It.IsAny<IReadOnlyDictionary<string, string>?>()), Times.Never);
     }
 
     [Fact]
@@ -69,7 +70,7 @@ public class AuthServicePasswordResetTests
         await BuildService().ForgotPasswordAsync(new ForgotPasswordRequest("g@b.com"));
 
         Assert.Null(user.PasswordResetToken);
-        _emailSender.Verify(s => s.SendAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+        _emailSender.Verify(s => s.SendAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>(), It.IsAny<IReadOnlyDictionary<string, string>?>()), Times.Never);
     }
 
     [Fact]
@@ -137,7 +138,7 @@ public class AuthServicePasswordResetTests
         await service.ForgotPasswordAsync(new ForgotPasswordRequest("a@b.com"));
 
         Assert.NotNull(user.PasswordResetToken);
-        _emailSender.Verify(s => s.SendAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+        _emailSender.Verify(s => s.SendAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>(), It.IsAny<IReadOnlyDictionary<string, string>?>()), Times.Never);
     }
 
     [Fact]

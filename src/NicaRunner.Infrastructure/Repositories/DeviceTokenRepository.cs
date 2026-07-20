@@ -10,6 +10,9 @@ public class DeviceTokenRepository(NicaRunnerDbContext db) : IDeviceTokenReposit
     public Task<DeviceToken?> GetByTokenAsync(string token, CancellationToken ct = default) =>
         db.DeviceTokens.FirstOrDefaultAsync(t => t.Token == token, ct);
 
+    public async Task<IReadOnlyList<DeviceToken>> GetTokensForUserAsync(int userId, CancellationToken ct = default) =>
+        await db.DeviceTokens.Where(t => t.UserId == userId).ToListAsync(ct);
+
     public async Task AddAsync(DeviceToken deviceToken, CancellationToken ct = default) =>
         await db.DeviceTokens.AddAsync(deviceToken, ct);
 

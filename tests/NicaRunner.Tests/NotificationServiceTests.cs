@@ -67,7 +67,7 @@ public class NotificationServiceTests
         Assert.Equal(1, summary.NotificacionesCreadas);
         Assert.Equal(0, summary.Enviadas);
         Assert.Equal(0, summary.Fallidas);
-        _emailSender.Verify(s => s.SendAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+        _emailSender.Verify(s => s.SendAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>(), It.IsAny<IReadOnlyDictionary<string, string>?>()), Times.Never);
         _logs.Verify(l => l.AddAsync(It.Is<NotificationLog>(n => n.Status == NotificationStatus.Pendiente && n.Mensaje.Contains("Juan")), It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -77,7 +77,7 @@ public class NotificationServiceTests
         var runner = MakeRunner();
         var result = MakeResult(runnerId: runner.Id);
         SetupResultContext(result, runner);
-        _emailSender.Setup(s => s.SendAsync(runner.Email!, It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+        _emailSender.Setup(s => s.SendAsync(runner.Email!, It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>(), It.IsAny<IReadOnlyDictionary<string, string>?>()))
             .ReturnsAsync(new NotificationSendResult(true, null));
 
         var dtos = await BuildService().NotifyResultAsync(100);
@@ -89,7 +89,8 @@ public class NotificationServiceTests
             It.IsAny<string>(),
             It.IsAny<string?>(),
             It.Is<string?>(h => h != null && h.Contains("#0D47A1")),
-            It.IsAny<CancellationToken>()), Times.Once);
+            It.IsAny<CancellationToken>(),
+            It.IsAny<IReadOnlyDictionary<string, string>?>()), Times.Once);
     }
 
     [Fact]
@@ -105,7 +106,7 @@ public class NotificationServiceTests
 
         Assert.Single(dtos);
         Assert.Equal(NotificationStatus.Fallida, dtos[0].Status);
-        _emailSender.Verify(s => s.SendAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+        _emailSender.Verify(s => s.SendAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>(), It.IsAny<IReadOnlyDictionary<string, string>?>()), Times.Never);
     }
 
     [Fact]
@@ -133,9 +134,9 @@ public class NotificationServiceTests
             .ReturnsAsync([logPendiente, logReintento]);
         SetupResultContext(resultOk, runnerOk);
         SetupResultContext(resultFalla, runnerFalla);
-        _emailSender.Setup(s => s.SendAsync("ok@test.com", It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+        _emailSender.Setup(s => s.SendAsync("ok@test.com", It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>(), It.IsAny<IReadOnlyDictionary<string, string>?>()))
             .ReturnsAsync(new NotificationSendResult(true, null));
-        _emailSender.Setup(s => s.SendAsync("falla@test.com", It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+        _emailSender.Setup(s => s.SendAsync("falla@test.com", It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>(), It.IsAny<IReadOnlyDictionary<string, string>?>()))
             .ReturnsAsync(new NotificationSendResult(false, "Resend caído"));
 
         var summary = await BuildService().ProcessPendingAsync();
