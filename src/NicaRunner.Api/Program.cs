@@ -133,6 +133,7 @@ builder.Services.AddDbContext<NicaRunnerDbContext>(options =>
 
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
 builder.Services.Configure<ResendOptions>(builder.Configuration.GetSection("Resend"));
+builder.Services.Configure<FcmOptions>(builder.Configuration.GetSection("Fcm"));
 builder.Services.Configure<GoogleAuthSettings>(builder.Configuration.GetSection("GoogleAuth"));
 builder.Services.Configure<FrontendOptions>(builder.Configuration.GetSection("Frontend"));
 
@@ -155,6 +156,7 @@ builder.Services.AddHttpClient<ResendEmailSender>(client =>
 });
 builder.Services.AddScoped<INotificationSender>(sp => sp.GetRequiredService<ResendEmailSender>());
 builder.Services.AddScoped<INotificationSender, StubWhatsAppSender>();
+builder.Services.AddScoped<INotificationSender, FcmPushSender>();
 builder.Services.AddScoped<IPasswordHasher, PasswordHasher>();
 builder.Services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
 builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();

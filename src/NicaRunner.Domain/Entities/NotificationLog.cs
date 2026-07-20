@@ -3,7 +3,8 @@ namespace NicaRunner.Domain.Entities;
 public enum NotificationChannel
 {
     Email,
-    WhatsApp
+    WhatsApp,
+    Push
 }
 
 public enum NotificationStatus
