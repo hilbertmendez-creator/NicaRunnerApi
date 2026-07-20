@@ -61,6 +61,26 @@ public class RaceServicePagingTests
         _races.Verify(r => r.GetPagedAsync(42, 1, 10, It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    // Lector no está en el alcance formal de la tarea (Admin/Capturista), pero
+    // GetAll no restringe roles más allá de [Authorize] de clase, así que un
+    // Lector puede pegarle a este endpoint hoy. Confirma que cae por la misma
+    // rama que Capturista (filtro por su propio userId) sin lanzar — lista
+    // vacía en vez de un 500, ya que un Lector normalmente no tiene filas
+    // RaceJudge.
+    [Fact]
+    public async Task GetPagedForUserAsync_Lector_NoLanzaYDevuelveListaVaciaComoCapturista()
+    {
+        _races.Setup(r => r.GetPagedAsync(7, 1, 10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new List<Race>(), 0));
+
+        var result = await BuildService().GetPagedForUserAsync(7, UserRole.Lector, 1, 10, CancellationToken.None);
+
+        Assert.Empty(result.Items);
+        Assert.Equal(0, result.Total);
+        Assert.False(result.HasMore);
+        _races.Verify(r => r.GetPagedAsync(7, 1, 10, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     [Fact]
     public async Task GetPagedForUserAsync_UltimaPagina_HasMoreEsFalse()
     {
@@ -70,6 +90,21 @@ public class RaceServicePagingTests
         var result = await BuildService().GetPagedForUserAsync(1, UserRole.Administrador, 2, 2, CancellationToken.None);
 
         Assert.Single(result.Items);
+        Assert.False(result.HasMore);
+    }
+
+    [Fact]
+    public async Task GetPagedForUserAsync_PaginaMasAllaDelUltimaPagina_ItemsVaciosYHasMoreFalse()
+    {
+        // El repo (real o mock) responde vacío cuando el offset excede el
+        // universo filtrado; el service no debe lanzar ni inventar HasMore.
+        _races.Setup(r => r.GetPagedAsync(null, 5, 10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new List<Race>(), 3));
+
+        var result = await BuildService().GetPagedForUserAsync(1, UserRole.Administrador, 5, 10, CancellationToken.None);
+
+        Assert.Empty(result.Items);
+        Assert.Equal(3, result.Total);
         Assert.False(result.HasMore);
     }
 
@@ -191,5 +226,44 @@ public class RaceRepositoryPagingTests : IDisposable
 
         Assert.Equal(3, total);
         Assert.Equal(new[] { 3, 2, 1 }, items.Select(r => r.Id).ToArray());
+    }
+
+    [Fact]
+    public async Task GetPagedAsync_PaginaMasAllaDelUltimaPagina_DevuelveItemsVaciosSinLanzar()
+    {
+        _db.Races.AddRange(
+            NewRace(1, "DDD111", new DateTime(2026, 1, 1), new DateTime(2026, 1, 1)),
+            NewRace(2, "DDD222", new DateTime(2026, 1, 2), new DateTime(2026, 1, 2)),
+            NewRace(3, "DDD333", new DateTime(2026, 1, 3), new DateTime(2026, 1, 3)));
+        await _db.SaveChangesAsync();
+
+        // Solo hay 3 carreras (1 página de tamaño 10); pedir la página 5 no
+        // debe lanzar (Skip/Take con offset fuera de rango es válido en SQL).
+        var (items, total) = await _repository.GetPagedAsync(null, 5, 10, CancellationToken.None);
+
+        Assert.Empty(items);
+        Assert.Equal(3, total); // Total sigue reflejando el universo filtrado, no 0.
+    }
+
+    [Fact]
+    public async Task GetPagedAsync_ConFiltroDeJuez_TotalReflejaElConteoFiltradoNoElGlobal()
+    {
+        _db.Races.AddRange(
+            NewRace(1, "EEE111", new DateTime(2026, 1, 1), new DateTime(2026, 1, 1)),  // Accepted -> cuenta
+            NewRace(2, "EEE222", new DateTime(2026, 1, 2), new DateTime(2026, 1, 2)),  // sin juez -> no cuenta
+            NewRace(3, "EEE333", new DateTime(2026, 1, 3), new DateTime(2026, 1, 3))); // Invited -> no cuenta
+        await _db.SaveChangesAsync();
+
+        _db.RaceJudges.AddRange(
+            new RaceJudge { RaceId = 1, UserId = 2, Status = RaceJudgeStatus.Accepted },
+            new RaceJudge { RaceId = 3, UserId = 2, Status = RaceJudgeStatus.Invited });
+        await _db.SaveChangesAsync();
+
+        // Página fuera de rango del universo FILTRADO (1 carrera visible), no
+        // del universo global (3 carreras): Total debe ser 1, no 3.
+        var (items, total) = await _repository.GetPagedAsync(2, 2, 10, CancellationToken.None);
+
+        Assert.Empty(items);
+        Assert.Equal(1, total);
     }
 }
