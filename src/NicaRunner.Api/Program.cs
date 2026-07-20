@@ -21,6 +21,7 @@ using NicaRunner.Application.Categories;
 using NicaRunner.Application.Common;
 using NicaRunner.Application.Common.Interfaces;
 using NicaRunner.Application.Dashboard;
+using NicaRunner.Application.Devices;
 using NicaRunner.Application.Notifications;
 using NicaRunner.Application.PublicResults;
 using NicaRunner.Application.Races;
@@ -145,6 +146,7 @@ builder.Services.AddScoped<IExcelRunnerParser, ExcelRunnerParser>();
 builder.Services.AddScoped<IPublicResultTokenRepository, PublicResultTokenRepository>();
 builder.Services.AddScoped<INotificationLogRepository, NotificationLogRepository>();
 builder.Services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+builder.Services.AddScoped<IDeviceTokenRepository, DeviceTokenRepository>();
 builder.Services.AddSingleton<IEmailTemplateRenderer, EmailTemplateRenderer>();
 builder.Services.AddHttpClient<ResendEmailSender>(client =>
 {
@@ -169,6 +171,7 @@ builder.Services.AddScoped<IPublicResultService, PublicResultService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IRaceDashboardNotifier, RaceDashboardNotifier>();
+builder.Services.AddScoped<IDeviceTokenService, DeviceTokenService>();
 
 var jwtSection = builder.Configuration.GetSection("Jwt");
 builder.Services

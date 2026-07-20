@@ -21,6 +21,7 @@ public class NicaRunnerDbContext : DbContext
     public DbSet<NotificationLog> NotificationLogs => Set<NotificationLog>();
     public DbSet<RaceJudge> RaceJudges => Set<RaceJudge>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<DeviceToken> DeviceTokens => Set<DeviceToken>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -184,6 +185,19 @@ public class NicaRunnerDbContext : DbContext
         // cada corrida del cron — índice para no escanear toda la tabla.
         modelBuilder.Entity<NotificationLog>()
             .HasIndex(n => n.Status);
+
+        // Token FCM único: RegisterAsync hace upsert por Token (A4), y el
+        // índice único es lo que hace esa garantía segura bajo concurrencia
+        // (no solo el GetByTokenAsync previo, que tiene ventana de carrera) —
+        // mismo patrón que RefreshToken.TokenHash y RaceJudge (RaceId, UserId).
+        modelBuilder.Entity<DeviceToken>()
+            .HasIndex(d => d.Token)
+            .IsUnique();
+        modelBuilder.Entity<DeviceToken>()
+            .HasOne(d => d.User)
+            .WithMany()
+            .HasForeignKey(d => d.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         base.OnModelCreating(modelBuilder);
     }
