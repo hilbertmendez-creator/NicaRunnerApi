@@ -86,9 +86,12 @@ public class RaceService(
         await raceRepository.SaveChangesAsync(ct);
     }
 
-    public async Task<RaceDto> StartAsync(int raceId, CancellationToken ct = default)
+    public async Task<RaceDto> StartAsync(int raceId, int userId, CancellationToken ct = default)
     {
         var race = await GetRaceOrThrowAsync(raceId, ct);
+
+        if (race.AdminId != userId && !await raceRepository.IsAcceptedJudgeAsync(raceId, userId, ct))
+            throw new ForbiddenException("No tienes permiso para iniciar esta carrera.");
 
         if (race.Estado != RaceStatus.Planeada)
             throw new ConflictException($"Solo se puede iniciar una carrera en estado Planeada (estado actual: {race.Estado}).");

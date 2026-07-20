@@ -19,6 +19,11 @@ public interface IRaceRepository
     Task AddAsync(Race race, CancellationToken ct = default);
     Task AddJudgeAsync(RaceJudge judge, CancellationToken ct = default);
     Task<bool> IsJudgeAsync(int raceId, int userId, CancellationToken ct = default);
+
+    /// <summary>
+    /// True si el usuario es RaceJudge de esta carrera con Status == Accepted.
+    /// </summary>
+    Task<bool> IsAcceptedJudgeAsync(int raceId, int userId, CancellationToken ct = default);
     void Remove(Race race);
     Task SaveChangesAsync(CancellationToken ct = default);
 }

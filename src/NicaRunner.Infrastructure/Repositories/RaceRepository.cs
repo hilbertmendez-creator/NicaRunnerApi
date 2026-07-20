@@ -47,6 +47,9 @@ public class RaceRepository(NicaRunnerDbContext context) : IRaceRepository
     public Task<bool> IsJudgeAsync(int raceId, int userId, CancellationToken ct = default) =>
         context.RaceJudges.AnyAsync(j => j.RaceId == raceId && j.UserId == userId, ct);
 
+    public Task<bool> IsAcceptedJudgeAsync(int raceId, int userId, CancellationToken ct = default) =>
+        context.RaceJudges.AnyAsync(j => j.RaceId == raceId && j.UserId == userId && j.Status == RaceJudgeStatus.Accepted, ct);
+
     public void Remove(Race race) => context.Races.Remove(race);
 
     public Task SaveChangesAsync(CancellationToken ct = default) =>

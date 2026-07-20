@@ -58,9 +58,8 @@ public class RacesController(IRaceService raceService) : ControllerBase
     }
 
     [HttpPost("{raceId:int}/start")]
-    [Authorize(Roles = nameof(UserRole.Administrador))]
     public async Task<ActionResult<RaceDto>> Start(int raceId, CancellationToken ct) =>
-        Ok(await raceService.StartAsync(raceId, ct));
+        Ok(await raceService.StartAsync(raceId, GetUserId(), ct));
 
     [HttpPost("join")]
     public async Task<ActionResult<RaceDto>> Join(JoinByCodeRequest request, CancellationToken ct) =>
