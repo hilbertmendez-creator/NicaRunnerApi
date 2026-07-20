@@ -116,10 +116,17 @@ public class InvitationServiceTests
     }
 
     [Fact]
-    public async Task InviteAsync_UsuarioYaAccepted_NoLoDegradaAInvited()
+    public async Task InviteAsync_UsuarioYaAccepted_NoLoDegradaAInvitedNiTocaTimestamps()
     {
         var race = SomeRace(adminId: 10);
         var judge = SomeJudge(raceId: 1, userId: 20, status: RaceJudgeStatus.Accepted, race: race);
+        // Simula un aceptado real: InvitedAt/RespondedAt ya tienen valores de
+        // la aceptación original -- si InviteAsync los tocara (aunque sea sin
+        // cambiar Status), esta invitación "ya resuelta" perdería su historial.
+        var originalInvitedAt = DateTime.UtcNow.AddDays(-5);
+        var originalRespondedAt = DateTime.UtcNow.AddDays(-4);
+        judge.InvitedAt = originalInvitedAt;
+        judge.RespondedAt = originalRespondedAt;
 
         _races.Setup(r => r.GetByIdAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(race);
         _races.Setup(r => r.GetJudgeAsync(1, 20, It.IsAny<CancellationToken>())).ReturnsAsync(judge);
@@ -128,6 +135,10 @@ public class InvitationServiceTests
 
         Assert.Equal("Accepted", dto.Status);
         Assert.Equal(RaceJudgeStatus.Accepted, judge.Status);
+        Assert.Equal(originalInvitedAt, judge.InvitedAt);
+        Assert.Equal(originalRespondedAt, judge.RespondedAt);
+        Assert.Equal(originalRespondedAt, dto.RespondedAt);
+        _races.Verify(r => r.AddJudgeAsync(It.IsAny<RaceJudge>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     // ---------- GetJudgesForRaceAsync ----------
@@ -225,6 +236,7 @@ public class InvitationServiceTests
 
         await Assert.ThrowsAsync<ForbiddenException>(() => BuildService().AcceptAsync(1, userId: 999));
 
+        Assert.Equal(RaceJudgeStatus.Invited, judge.Status);
         _races.Verify(r => r.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -251,12 +263,15 @@ public class InvitationServiceTests
     }
 
     [Fact]
-    public async Task DeclineAsync_OtroUsuario_LanzaForbidden()
+    public async Task DeclineAsync_OtroUsuarioIntentaDeclinarInvitacionAjena_LanzaForbidden()
     {
         var judge = SomeJudge(id: 1, raceId: 1, userId: 20, status: RaceJudgeStatus.Invited);
         _races.Setup(r => r.GetJudgeByIdAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(judge);
 
         await Assert.ThrowsAsync<ForbiddenException>(() => BuildService().DeclineAsync(1, userId: 999));
+
+        Assert.Equal(RaceJudgeStatus.Invited, judge.Status);
+        _races.Verify(r => r.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
