@@ -24,6 +24,19 @@ public interface IRaceRepository
     /// True si el usuario es RaceJudge de esta carrera con Status == Accepted.
     /// </summary>
     Task<bool> IsAcceptedJudgeAsync(int raceId, int userId, CancellationToken ct = default);
+
+    /// <summary>RaceJudge de (raceId, userId), cualquier estado, o null si no existe.</summary>
+    Task<RaceJudge?> GetJudgeAsync(int raceId, int userId, CancellationToken ct = default);
+
+    /// <summary>RaceJudge por su Id (incluye Race), o null si no existe.</summary>
+    Task<RaceJudge?> GetJudgeByIdAsync(int id, CancellationToken ct = default);
+
+    /// <summary>Todos los RaceJudge de una carrera, cualquier estado.</summary>
+    Task<IReadOnlyList<RaceJudge>> GetJudgesForRaceAsync(int raceId, CancellationToken ct = default);
+
+    /// <summary>RaceJudge con Status == Invited del usuario (incluye Race).</summary>
+    Task<IReadOnlyList<RaceJudge>> GetPendingForUserAsync(int userId, CancellationToken ct = default);
+
     void Remove(Race race);
     Task SaveChangesAsync(CancellationToken ct = default);
 }

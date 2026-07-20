@@ -22,6 +22,7 @@ using NicaRunner.Application.Common;
 using NicaRunner.Application.Common.Interfaces;
 using NicaRunner.Application.Dashboard;
 using NicaRunner.Application.Devices;
+using NicaRunner.Application.Invitations;
 using NicaRunner.Application.Notifications;
 using NicaRunner.Application.PublicResults;
 using NicaRunner.Application.Races;
@@ -172,6 +173,7 @@ builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IRaceDashboardNotifier, RaceDashboardNotifier>();
 builder.Services.AddScoped<IDeviceTokenService, DeviceTokenService>();
+builder.Services.AddScoped<IInvitationService, InvitationService>();
 
 var jwtSection = builder.Configuration.GetSection("Jwt");
 builder.Services

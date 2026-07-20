@@ -3,6 +3,8 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NicaRunner.Application.Common;
+using NicaRunner.Application.Invitations;
+using NicaRunner.Application.Invitations.Dtos;
 using NicaRunner.Application.Races;
 using NicaRunner.Application.Races.Dtos;
 using NicaRunner.Domain.Entities;
@@ -14,7 +16,7 @@ namespace NicaRunner.Api.Controllers;
 [Route("api/races")]
 [Route("api/v{version:apiVersion}/races")]
 [Authorize]
-public class RacesController(IRaceService raceService) : ControllerBase
+public class RacesController(IRaceService raceService, IInvitationService invitationService) : ControllerBase
 {
     [HttpPost]
     [Authorize(Roles = nameof(UserRole.Administrador))]
@@ -64,6 +66,24 @@ public class RacesController(IRaceService raceService) : ControllerBase
     [HttpPost("join")]
     public async Task<ActionResult<RaceDto>> Join(JoinByCodeRequest request, CancellationToken ct) =>
         Ok(await raceService.JoinByCodeAsync(request, GetUserId(), ct));
+
+    /// <summary>
+    /// Invita (o relanza una invitación Declined de) un usuario como juez de
+    /// esta carrera. Solo el Administrador dueño de la carrera puede invitar.
+    /// </summary>
+    [HttpPost("{raceId:int}/invitations")]
+    [Authorize(Roles = nameof(UserRole.Administrador))]
+    public async Task<ActionResult<InvitationDto>> InviteJudge(int raceId, InviteJudgeRequest request, CancellationToken ct) =>
+        Ok(await invitationService.InviteAsync(raceId, GetUserId(), request.UserId, ct));
+
+    /// <summary>
+    /// Lista todos los RaceJudge de esta carrera (cualquier estado). Solo el
+    /// Administrador dueño de la carrera puede verla.
+    /// </summary>
+    [HttpGet("{raceId:int}/judges")]
+    [Authorize(Roles = nameof(UserRole.Administrador))]
+    public async Task<ActionResult<IReadOnlyList<InvitationDto>>> GetJudges(int raceId, CancellationToken ct) =>
+        Ok(await invitationService.GetJudgesForRaceAsync(raceId, GetUserId(), ct));
 
     private int GetUserId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 

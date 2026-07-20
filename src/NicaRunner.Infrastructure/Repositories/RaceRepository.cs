@@ -50,6 +50,21 @@ public class RaceRepository(NicaRunnerDbContext context) : IRaceRepository
     public Task<bool> IsAcceptedJudgeAsync(int raceId, int userId, CancellationToken ct = default) =>
         context.RaceJudges.AnyAsync(j => j.RaceId == raceId && j.UserId == userId && j.Status == RaceJudgeStatus.Accepted, ct);
 
+    public Task<RaceJudge?> GetJudgeAsync(int raceId, int userId, CancellationToken ct = default) =>
+        context.RaceJudges.FirstOrDefaultAsync(j => j.RaceId == raceId && j.UserId == userId, ct);
+
+    public Task<RaceJudge?> GetJudgeByIdAsync(int id, CancellationToken ct = default) =>
+        context.RaceJudges.Include(j => j.Race).FirstOrDefaultAsync(j => j.Id == id, ct);
+
+    public async Task<IReadOnlyList<RaceJudge>> GetJudgesForRaceAsync(int raceId, CancellationToken ct = default) =>
+        await context.RaceJudges.Where(j => j.RaceId == raceId).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<RaceJudge>> GetPendingForUserAsync(int userId, CancellationToken ct = default) =>
+        await context.RaceJudges
+            .Include(j => j.Race)
+            .Where(j => j.UserId == userId && j.Status == RaceJudgeStatus.Invited)
+            .ToListAsync(ct);
+
     public void Remove(Race race) => context.Races.Remove(race);
 
     public Task SaveChangesAsync(CancellationToken ct = default) =>
