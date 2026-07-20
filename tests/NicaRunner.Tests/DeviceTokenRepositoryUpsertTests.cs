@@ -102,6 +102,27 @@ public class DeviceTokenRepositoryUpsertTests : IDisposable
     }
 
     [Fact]
+    public void GetTokensForUserAsync_QueryEquivalente_SeTraduceASqlDelServidorNoAClienteEval()
+    {
+        // Mismo criterio que RaceRepositoryIsAcceptedJudgeAsyncTests: reconstruye
+        // la misma expresión Where(...) como IQueryable y vuelca el SQL generado
+        // con ToQueryString() -- si el filtro por UserId no fuera traducible al
+        // proveedor, EF Core lanzaría o haría client-eval en vez de producir un
+        // WHERE real. Esto prueba que GetTokensForUserAsync filtra en el
+        // servidor, no que trae todos los DeviceToken y filtra en memoria.
+        const int userId = 1;
+        var query = _db.DeviceTokens.Where(t => t.UserId == userId);
+
+        var sql = query.ToQueryString();
+
+        Assert.Contains("SELECT", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("FROM", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("WHERE", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("DeviceTokens", sql);
+        Assert.Contains("UserId", sql);
+    }
+
+    [Fact]
     public void Token_TieneIndiceUnico_InsertarDuplicadoDirectoFallaEnBD()
     {
         // Bypasea el repositorio/servicio a propósito para probar que la

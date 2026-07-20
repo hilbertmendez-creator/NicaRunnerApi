@@ -107,6 +107,11 @@ public class InvitationNotifierTests
             BuildNotifier().NotifyInvitedAsync(userId: 20, invitationId: 5, raceId: 7, raceNombre: "Maratón CDMX"));
 
         Assert.Null(exception);
+        // Prueba que tok-bad SÍ se intentó (no se saltó) y que, pese a tirar
+        // excepción, el loop siguió hasta tok-good -- no que "algo" mandó un
+        // push y no lanzó, que sería trivial.
+        _pushSender.Verify(s => s.SendAsync("tok-bad", It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(),
+            It.IsAny<CancellationToken>(), It.IsAny<IReadOnlyDictionary<string, string>?>()), Times.Once);
         _pushSender.Verify(s => s.SendAsync("tok-good", It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(),
             It.IsAny<CancellationToken>(), It.IsAny<IReadOnlyDictionary<string, string>?>()), Times.Once);
     }
@@ -131,6 +136,8 @@ public class InvitationNotifierTests
 
         await BuildNotifier().NotifyInvitedAsync(userId: 20, invitationId: 5, raceId: 7, raceNombre: "Maratón CDMX");
 
+        _pushSender.Verify(s => s.SendAsync("tok-bad", It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(),
+            It.IsAny<CancellationToken>(), It.IsAny<IReadOnlyDictionary<string, string>?>()), Times.Once);
         _pushSender.Verify(s => s.SendAsync("tok-good", It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(),
             It.IsAny<CancellationToken>(), It.IsAny<IReadOnlyDictionary<string, string>?>()), Times.Once);
     }
