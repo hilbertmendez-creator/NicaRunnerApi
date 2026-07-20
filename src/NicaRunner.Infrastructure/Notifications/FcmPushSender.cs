@@ -79,11 +79,16 @@ public class FcmPushSender(IOptions<FcmOptions> options) : INotificationSender
         }
     }
 
+    // Sin fast-path sin lock a propósito: SendAsync no es un hot loop (como
+    // mucho, unos pocos envíos por minuto), así que el costo de un lock
+    // no contendido en cada llamada es despreciable frente a la llamada de
+    // red real. A cambio, TODO acceso a _app queda dentro del lock — sin
+    // eso, quedaría un double-checked-locking clásico, donde la lectura sin
+    // lock del fast-path depende de garantías del memory model de .NET que,
+    // aunque en la práctica sostienen esto, no son la garantía formal que
+    // uno quiere para un recurso compartido en un path de producción.
     private void EnsureAppInitialized()
     {
-        if (_app is not null)
-            return;
-
         lock (InitLock)
         {
             _app ??= FirebaseApp.Create(new AppOptions
