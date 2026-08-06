@@ -77,10 +77,17 @@ const PAGE_TITLES: Record<string, string> = {
 export function AppLayout() {
   const { user } = useAuth()
   const { raceId } = useActiveRace()
-  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [desktopExpanded, setDesktopExpanded] = useState(() => {
+    return localStorage.getItem('sidebarExpanded') === 'true'
+  })
   const [openDisputeCount, setOpenDisputeCount] = useState(0)
   const location = useLocation()
   const navigate = useNavigate()
+
+  useEffect(() => {
+    localStorage.setItem('sidebarExpanded', String(desktopExpanded))
+  }, [desktopExpanded])
 
   const pageTitle = PAGE_TITLES[location.pathname] ?? 'NicaRunner'
 
@@ -109,9 +116,9 @@ export function AppLayout() {
 
   return (
     <div style={{ display: 'flex', height: '100vh', overflow: 'hidden', background: 'var(--bg-app)' }}>
-      {sidebarOpen && (
+      {mobileOpen && (
         <div
-          onClick={() => setSidebarOpen(false)}
+          onClick={() => setMobileOpen(false)}
           aria-hidden="true"
           style={{
             position: 'fixed',
@@ -123,46 +130,49 @@ export function AppLayout() {
       )}
 
       <aside
-        className={`nr-sidebar ${sidebarOpen ? 'open' : 'closed'}`}
+        className={`nr-sidebar ${mobileOpen ? 'open' : 'closed'}`}
         style={{
-          width: 52,
+          width: desktopExpanded ? 220 : 52,
           flexShrink: 0,
           background: 'var(--bg-sb)',
           display: 'flex',
           flexDirection: 'column',
-          alignItems: 'center',
+          alignItems: desktopExpanded ? 'stretch' : 'center',
           padding: '12px 0',
           gap: 2,
           borderRight: '1px solid var(--sb-border)',
           zIndex: 20,
+          transition: 'width 0.2s ease',
         }}
       >
-        <div
-          style={{
-            width: 32,
-            height: 32,
-            borderRadius: 7,
-            background: 'var(--ac)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginBottom: 14,
-            flexShrink: 0,
-            color: '#fff',
-          }}
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: desktopExpanded ? 'space-between' : 'center', padding: desktopExpanded ? '0 16px' : '0', marginBottom: 16, flexShrink: 0, width: '100%' }}>
+          {desktopExpanded && (
+            <svg width="24" height="24" viewBox="0 0 48 48" fill="none" style={{ color: 'var(--ac)' }}>
+              <rect x="4" y="4" width="40" height="40" rx="10" stroke="currentColor" strokeWidth="2"/>
+              <path d="M14 26l6-6 4 4 8-8" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          )}
+          <button
+            type="button"
+            onClick={() => setDesktopExpanded(!desktopExpanded)}
+            aria-label="Toggle menú"
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: 6,
+              background: 'transparent',
+              border: 'none',
+              cursor: 'pointer',
+              color: 'var(--tx-md)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
           >
-            <path d="M2 13L6 3l3 6 2-3 3 7" />
-          </svg>
+            <svg viewBox="0 0 20 20" fill="none" width="20" height="20">
+              <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+            </svg>
+          </button>
         </div>
 
         <nav
@@ -200,7 +210,7 @@ export function AppLayout() {
               item.path === '/controversias' ? openDisputeCount > 0 : Boolean(item.badge)
 
             return (
-              <div key={`${item.path}-${item.label}`} className="nr-nav-wrap" style={{ margin: '0 auto' }}>
+              <div key={`${item.path}-${item.label}`} className="nr-nav-wrap" style={{ width: desktopExpanded ? '100%' : 'auto', margin: desktopExpanded ? 0 : '0 auto' }}>
                 <button
                   type="button"
                   className="nr-nav-btn"
@@ -212,15 +222,16 @@ export function AppLayout() {
                   }
                   onClick={() => {
                     navigate(item.path)
-                    setSidebarOpen(false)
+                    setMobileOpen(false)
                   }}
                   style={{
-                    width: 36,
+                    width: desktopExpanded ? '100%' : 36,
                     height: 36,
                     borderRadius: 7,
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'center',
+                    justifyContent: desktopExpanded ? 'flex-start' : 'center',
+                    padding: desktopExpanded ? '0 12px' : 0,
                     border: 'none',
                     cursor: 'pointer',
                     background: isActive ? 'var(--sb-active-bg)' : 'transparent',
@@ -244,8 +255,14 @@ export function AppLayout() {
                     strokeWidth="1.6"
                     strokeLinecap="round"
                     strokeLinejoin="round"
+                    style={{ flexShrink: 0 }}
                     dangerouslySetInnerHTML={{ __html: item.icon }}
                   />
+                  {desktopExpanded && (
+                    <span style={{ marginLeft: 12, fontSize: 13, fontWeight: 500, fontFamily: 'Inter, system-ui', whiteSpace: 'nowrap' }}>
+                      {item.label}
+                    </span>
+                  )}
                   {showBadge && (
                     <span
                       aria-hidden="true"
@@ -261,37 +278,37 @@ export function AppLayout() {
                       }}
                     />
                   )}
-                  <span
-                    className="sb-tooltip"
-                    aria-hidden="true"
-                    style={{
-                      position: 'absolute',
-                      left: 'calc(100% + 8px)',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      background: 'var(--bg-sb)',
-                      color: 'var(--sb-fg)',
-                      fontSize: 11,
-                      fontWeight: 500,
-                      padding: '4px 8px',
-                      borderRadius: 5,
-                      whiteSpace: 'nowrap',
-                      pointerEvents: 'none',
-                      zIndex: 100,
-                      fontFamily: 'Inter, system-ui',
-                      border: '1px solid var(--sb-sep)',
-                      boxShadow: 'var(--shadow-md)',
-                    }}
-                  >
-                    {item.label}
-                  </span>
+                  {!desktopExpanded && (
+                    <span
+                      className="sb-tooltip"
+                      aria-hidden="true"
+                      style={{
+                        position: 'absolute',
+                        left: 'calc(100% + 8px)',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        background: 'var(--bg-sb)',
+                        color: 'var(--sb-fg)',
+                        fontSize: 11,
+                        fontWeight: 500,
+                        padding: '4px 8px',
+                        borderRadius: 5,
+                        whiteSpace: 'nowrap',
+                        pointerEvents: 'none',
+                        zIndex: 100,
+                        fontFamily: 'Inter, system-ui',
+                        border: '1px solid var(--sb-sep)',
+                        boxShadow: 'var(--shadow-md)',
+                      }}
+                    >
+                      {item.label}
+                    </span>
+                  )}
                 </button>
               </div>
             )
           })}
         </nav>
-
-        <UserAccountMenu />
       </aside>
 
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
@@ -310,7 +327,7 @@ export function AppLayout() {
         >
           <button
             type="button"
-            onClick={() => setSidebarOpen(true)}
+            onClick={() => setMobileOpen(true)}
             aria-label="Abrir menú"
             className="mobile-menu-btn nr-icon-btn"
             style={{
@@ -377,6 +394,8 @@ export function AppLayout() {
                 <path d="M7.5 2a1 1 0 00-1 1V3.5A4 4 0 004.5 7c0 2 0 3-1 4h8c-1-1-1-2-1-4a4 4 0 00-2-3.5V3a1 1 0 00-1-1zM6 11a1.5 1.5 0 003 0" />
               </svg>
             </button>
+            <div style={{ height: 18, width: 1, background: 'var(--bd)', margin: '0 4px' }} />
+            <UserAccountMenu />
           </div>
         </header>
 
