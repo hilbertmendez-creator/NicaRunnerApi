@@ -33,22 +33,40 @@ export function UserAccountMenu() {
         aria-haspopup="menu"
         onClick={() => setOpen((o) => !o)}
         style={{
-          width: 36,
           height: 36,
-          borderRadius: '50%',
+          borderRadius: 18,
           background: 'var(--sb-hover)',
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'center',
-          fontSize: 12,
-          fontWeight: 600,
+          gap: 8,
+          padding: '0 12px 0 4px',
           color: 'var(--sb-fg)',
           cursor: 'pointer',
           border: open ? '1.5px solid var(--sb-sep)' : '1.5px solid transparent',
           fontFamily: 'Inter, system-ui',
         }}
       >
-        {initials}
+        <div style={{
+          width: 28,
+          height: 28,
+          borderRadius: '50%',
+          background: 'var(--bg-card)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: 11,
+          fontWeight: 600,
+          color: 'var(--tx-hi)',
+          flexShrink: 0,
+        }}>
+          {initials}
+        </div>
+        <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--tx-hi)', whiteSpace: 'nowrap', maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {user?.nombre ?? 'Usuario'}
+        </span>
+        <svg viewBox="0 0 12 12" fill="none" width="12" height="12" style={{ color: 'var(--tx-lo)', flexShrink: 0 }}>
+          <path d="M3 5l3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
       </button>
       {open && (
         <>
@@ -62,8 +80,10 @@ export function UserAccountMenu() {
             aria-label="Cuenta"
             style={{
               position: 'absolute',
-              left: 'calc(100% + 8px)',
-              bottom: 0,
+              top: 'calc(100% + 4px)',
+              right: 0,
+              bottom: 'auto',
+              left: 'auto',
               minWidth: 200,
               background: 'var(--bg-card)',
               border: '1px solid var(--bd)',
